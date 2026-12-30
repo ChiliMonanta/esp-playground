@@ -1,0 +1,43 @@
+{
+  "name": "ESP32 (PlatformIO)",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "containerUser": "vscode",
+
+  // Serial ports: bind-mount /dev, so a board plugged in after the container
+  // started is still visible (ttyUSB* = CP210x/CH340/FTDI, ttyACM* = native USB).
+  "mounts": [
+    "source=/dev,target=/dev,type=bind",
+    "source=esp32-platformio,target=/home/vscode/.platformio,type=volume"
+  ],
+  "runArgs": [
+    // Rootless podman: device cgroup rules are unsupported, normal file permissions
+    // apply. Keep the host user's groups (must include dialout) for serial access.
+    "--group-add=keep-groups",
+    // Own devpts, since the host's /dev/pts from the /dev bind breaks terminals.
+    "--mount=type=devpts,destination=/dev/pts",
+    // OTA: the ESP connects back to this port to fetch new firmware.
+    "--publish=8266:8266",
+    "--userns=keep-id"
+  ],
+
+  "containerEnv": {
+    "HOME": "/home/vscode"
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "platformio.platformio-ide",
+        "ms-vscode.cpptools"
+      ],
+      "settings": {
+        // Use the pio installed in the image instead of letting the extension install its own.
+        "platformio-ide.useBuiltinPIOCore": false,
+        "platformio-ide.useBuiltinPython": false
+      }
+    }
+  },
+
+  "postCreateCommand": "pio --version"
+}
